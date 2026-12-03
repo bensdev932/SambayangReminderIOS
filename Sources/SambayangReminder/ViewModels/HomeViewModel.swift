@@ -20,6 +20,7 @@ final class HomeViewModel {
     var isReliabilityExpanded = false
 
     var isDuaSheetPresented = false
+    var isQiblaSheetPresented = false
     var isUpdateSheetPresented = false
     var updateCheckResult: UpdateCheckResult?
     var isUpdateBannerVisible = false
@@ -95,6 +96,14 @@ final class HomeViewModel {
 
     var islamicEvent: IslamicEventInfo {
         PrayerCalendar.getIslamicEventInfo(now: currentTime)
+    }
+
+    var qiblaInfo: QiblaInfo {
+        QiblaCalculator.compute(from: coords)
+    }
+
+    var isLocationAuthorized: Bool {
+        locationService.isAuthorized
     }
 
     var formattedNextPrayerTime: String {

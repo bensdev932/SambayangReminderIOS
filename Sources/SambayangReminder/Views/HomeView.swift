@@ -71,9 +71,13 @@ struct HomeView: View {
                 islamicEventCard(info: viewModel.islamicEvent)
                     .padding(.top, 18)
 
-                // 6. QUICK ACCESS: POST-SALAH DU'A & ADHKAR CARD
-                postSalahCard
+                // 6. QUICK ACCESS: QIBLA DIRECTION CARD
+                qiblaCard
                     .padding(.top, 18)
+
+                // 7. QUICK ACCESS: POST-SALAH DU'A & ADHKAR CARD
+                postSalahCard
+                    .padding(.top, 12)
 
                 // 7. BOTTOM SECTION: 5 FARD PRAYERS SCHEDULE
                 fardPrayersSection
@@ -88,6 +92,15 @@ struct HomeView: View {
         .background(AppTheme.background(isDark: isDark).ignoresSafeArea())
         .refreshable {
             await viewModel.refreshAll()
+        }
+        .sheet(isPresented: $viewModel.isQiblaSheetPresented) {
+            QiblaCompassSheet(
+                coords: viewModel.coords,
+                locationName: viewModel.locationName,
+                isLocationAuthorized: viewModel.isLocationAuthorized,
+                isDark: isDark
+            )
+            .presentationDragIndicator(.visible)
         }
         .sheet(isPresented: $viewModel.isDuaSheetPresented) {
             PostSalahDuaSheet(isDark: isDark)
@@ -310,6 +323,56 @@ struct HomeView: View {
                 .stroke(AppTheme.cardBorder(isDark: isDark), lineWidth: 1)
         )
         .shadow(color: .black.opacity(0.06), radius: 10, x: 0, y: 4)
+    }
+
+    private var qiblaCard: some View {
+        let primaryText = AppTheme.primaryText(isDark: isDark)
+        let secondaryText = AppTheme.secondaryText(isDark: isDark)
+        let qibla = viewModel.qiblaInfo
+        let formatter = NumberFormatter()
+        formatter.numberStyle = .decimal
+        let distText = formatter.string(from: NSNumber(value: qibla.distanceKm)) ?? "\(qibla.distanceKm)"
+
+        return Button {
+            viewModel.isQiblaSheetPresented = true
+        } label: {
+            HStack(spacing: 12) {
+                ZStack {
+                    Circle()
+                        .fill(AppTheme.emerald500.opacity(0.14))
+                        .frame(width: 38, height: 38)
+                    Image(systemName: "safari")
+                        .font(.system(size: 18, weight: .semibold))
+                        .foregroundStyle(AppTheme.emerald600)
+                }
+                VStack(alignment: .leading, spacing: 2) {
+                    Text("Qibla Direction")
+                        .font(.system(size: 15, weight: .bold))
+                        .tracking(-0.2)
+                        .foregroundStyle(primaryText)
+                    Text("\(Int(qibla.bearingDegrees.rounded()))° \(qibla.cardinalDirection) · \(distText) km to Kaaba")
+                        .font(.system(size: 11, weight: .medium))
+                        .foregroundStyle(secondaryText)
+                }
+                Spacer()
+                Image(systemName: "chevron.right")
+                    .font(.system(size: 14, weight: .semibold))
+                    .foregroundStyle(secondaryText)
+            }
+            .padding(.vertical, 14)
+            .padding(.horizontal, 16)
+            .background(
+                AppTheme.cardBackground(isDark: isDark),
+                in: RoundedRectangle(cornerRadius: 20, style: .continuous)
+            )
+            .overlay(
+                RoundedRectangle(cornerRadius: 20, style: .continuous)
+                    .stroke(AppTheme.cardBorder(isDark: isDark), lineWidth: 1)
+            )
+            .shadow(color: .black.opacity(0.05), radius: 8, x: 0, y: 3)
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel("Open Qibla Compass modal")
     }
 
     private var postSalahCard: some View {
