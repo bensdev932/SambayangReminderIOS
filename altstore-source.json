@@ -15,11 +15,11 @@
       "versions": [
         {
           "version": "1.1.0",
-          "date": "2026-12-04",
+          "date": "2026-12-03",
           "localizedDescription": "Added live Qibla Direction compass sheet with ±5° emerald lock-on, Haversine Kaaba distance, and calibration guidance.",
           "downloadURL": "https://github.com/bensdev932/SambayangReminderIOS/releases/download/v1.1.0/SambayangReminder.ipa",
-          "size": 0,
-          "sha256": ""
+          "size": 11688457,
+          "sha256": "114c55af3d6f7d93e3a8748fa1a27221dbe89b5640597a8404572d789d565349"
         },
         {
           "version": "1.0.0",
