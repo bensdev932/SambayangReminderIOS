@@ -1,10 +1,10 @@
 {
-  "version": "1.0.0",
-  "versionCode": 1,
+  "version": "1.1.0",
+  "versionCode": 2,
   "minSupportedVersion": "1.0.0",
   "ipaFileName": "SambayangReminder.ipa",
-  "downloadUrl": "https://github.com/bensdev932/SambayangReminderIOS/releases/download/v1.0.0/SambayangReminder.ipa",
-  "sha256": "40ef3b00d25ce25a3100a44f4ecedf63bae44b64bf772125bf151569588c89b5",
-  "releaseNotes": "Initial native SwiftUI release of Adhan & Prayer Reminder for iOS (v1.0.0): exact 1:1 feature parity with SambayangReminder Android v1.0.9 using pure-Swift Muslim World League + Shafi astronomy, Hijri & Ramadan/Eid countdowns, full-length Adhan playback with lock-screen controls, 6-day 60-slot rolling notification queue with 29s CAF audio clips, iOS 26+ AlarmKit progressive support, Post-Salah Du'a & 33x3 Tasbih counter, and in-app GitHub Release + AltStore/SideStore updater.",
-  "publishedAt": "2026-12-03T22:27:43Z"
+  "downloadUrl": "https://github.com/bensdev932/SambayangReminderIOS/releases/download/v1.1.0/SambayangReminder.ipa",
+  "sha256": "",
+  "releaseNotes": "Added live Qibla Direction compass sheet with spherical bearing calculation, Haversine distance to Kaaba, circular shortest-arc heading smoothing, ±5° emerald alignment lock-on with haptics, and automatic calibration guidance.",
+  "publishedAt": "2026-12-04T06:55:00Z"
 }
