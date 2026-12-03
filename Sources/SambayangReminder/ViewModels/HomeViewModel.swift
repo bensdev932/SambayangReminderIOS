@@ -77,6 +77,12 @@ final class HomeViewModel {
                 }
             }
         }
+        if let cached = self.locationService.loadCachedSnapshot() {
+            self.coords = cached.coords
+            self.locationName = cached.locationName
+            self.weather = cached.weather
+        }
+
         audioPlayer.onNaturalCompletion = { [weak self] in
             self?.isDuaSheetPresented = true
         }
@@ -130,9 +136,10 @@ final class HomeViewModel {
 
         startClock()
 
-        await resolveLocationAndWeather()
+        async let locationWork: Void = resolveLocationAndWeather()
+        async let updateWork: Void = checkUpdateOnLaunch()
+        _ = await (locationWork, updateWork)
         await syncAlerts()
-        await checkUpdateOnLaunch()
     }
 
     func onAppBecameActive() async {
@@ -195,11 +202,16 @@ final class HomeViewModel {
     }
 
     private func resolveLocationAndWeather() async {
-        let resolved = await locationService.resolveLocationAndWeather()
-        coords = resolved.coords
-        locationName = resolved.name
-        if let w = resolved.weather {
-            weather = w
+        await locationService.loadProgressive { [weak self] update in
+            guard let self else { return }
+            self.coords = update.coords
+            self.locationName = update.locationName
+            if let w = update.weather {
+                self.weather = w
+            }
+            if update.isLocationResolved {
+                self.isLocationResolved = true
+            }
         }
         isLocationResolved = true
     }

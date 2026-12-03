@@ -98,17 +98,26 @@ public enum QiblaCalculator {
         let bearing = normalizeDegrees(radiansToDegrees(atan2(y, x)))
 
         // Haversine great-circle distance in kilometers
-        let dLat = lat2 - lat1
-        let a = sin(dLat / 2.0) * sin(dLat / 2.0)
-            + cos(lat1) * cos(lat2) * sin(dLon / 2.0) * sin(dLon / 2.0)
-        let c = 2.0 * atan2(sqrt(a), sqrt(max(0.0, 1.0 - a)))
-        let distanceKm = Int((earthMeanRadiusKm * c).rounded())
+        let distanceKm = Int(haversineKm(from: coords, to: GeoCoordinates(latitude: kaabaLatitude, longitude: kaabaLongitude)).rounded())
 
         return QiblaInfo(
             bearingDegrees: bearing,
             cardinalDirection: cardinalDirection(for: bearing),
             distanceKm: distanceKm
         )
+    }
+
+    public static func haversineKm(from start: GeoCoordinates, to end: GeoCoordinates) -> Double {
+        let lat1 = degreesToRadians(start.latitude)
+        let lon1 = degreesToRadians(start.longitude)
+        let lat2 = degreesToRadians(end.latitude)
+        let lon2 = degreesToRadians(end.longitude)
+        let dLat = lat2 - lat1
+        let dLon = lon2 - lon1
+        let a = sin(dLat / 2.0) * sin(dLat / 2.0)
+            + cos(lat1) * cos(lat2) * sin(dLon / 2.0) * sin(dLon / 2.0)
+        let c = 2.0 * atan2(sqrt(a), sqrt(max(0.0, 1.0 - a)))
+        return earthMeanRadiusKm * c
     }
 
     public static func cardinalDirection(for degrees: Double) -> String {
