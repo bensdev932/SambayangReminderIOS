@@ -4,7 +4,7 @@
   "minSupportedVersion": "1.0.0",
   "ipaFileName": "SambayangReminder.ipa",
   "downloadUrl": "https://github.com/bensdev932/SambayangReminderIOS/releases/download/v1.1.1/SambayangReminder.ipa",
-  "sha256": "",
+  "sha256": "921e17201bdb4f5dc597ab08512438750692a56fe83bf034709a31c0b3c09ae2",
   "releaseNotes": "Decoupled Open-Meteo weather fetch from the GPS and reverse-geocode waterfall so weather loads immediately using cached or default coordinates and updates progressively when GPS resolves.",
-  "publishedAt": "2026-12-04T07:30:00Z"
+  "publishedAt": "2026-12-03T23:33:22Z"
 }

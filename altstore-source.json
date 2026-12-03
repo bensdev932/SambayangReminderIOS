@@ -15,11 +15,11 @@
       "versions": [
         {
           "version": "1.1.1",
-          "date": "2026-12-04",
+          "date": "2026-12-03",
           "localizedDescription": "Decoupled Open-Meteo weather fetch from the GPS and reverse-geocode waterfall for instant progressive weather loading.",
           "downloadURL": "https://github.com/bensdev932/SambayangReminderIOS/releases/download/v1.1.1/SambayangReminder.ipa",
-          "size": 0,
-          "sha256": ""
+          "size": 11782353,
+          "sha256": "921e17201bdb4f5dc597ab08512438750692a56fe83bf034709a31c0b3c09ae2"
         },
         {
           "version": "1.1.0",
