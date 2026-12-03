@@ -1,0 +1,10 @@
+version: 1
+bundleID: com.ben.adhanprayerreminder
+infoPath: Support/Info.plist
+iconPath: Support/AppIcon.png
+resources:
+  - Support/PrivacyInfo.xcprivacy
+  - Support/Audio/adhan.mp3
+  - Support/Audio/fajr_adhan.mp3
+  - Support/Audio/adhan_clip.caf
+  - Support/Audio/fajr_adhan_clip.caf

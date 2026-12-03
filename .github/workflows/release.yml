@@ -1,0 +1,125 @@
+name: Release Production iOS IPA
+
+on:
+  push:
+    tags:
+      - 'v*'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: release-ios-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  quality-gate:
+    name: Quality Gate, Manifest Audit & Domain Tests
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout Source Code
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js Runtime
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Verify Manifest Synchronization & Tag Parity
+        run: |
+          node scripts/verify-manifest-sync.mjs
+          if [[ "${GITHUB_REF}" == refs/tags/v* ]]; then
+            TAG_VER="${GITHUB_REF#refs/tags/v}"
+            JSON_VER=$(node -e "console.log(require('./version.json').version)")
+            if [ "$TAG_VER" != "$JSON_VER" ]; then
+              echo "::error::Tag version v$TAG_VER does not match version.json v$JSON_VER"
+              exit 1
+            fi
+          fi
+
+      - name: Setup Swift Toolchain
+        uses: swift-actions/setup-swift@v2
+        with:
+          swift-version: "6.0"
+
+      - name: Run SambayangDomain Unit Tests
+        run: swift test --package-path Packages/SambayangDomain
+
+  build-and-release:
+    name: Build & Publish Release IPA
+    needs: quality-gate
+    runs-on: macos-15
+    steps:
+      - name: Checkout Source Code
+        uses: actions/checkout@v4
+
+      - name: Select Latest Installed Xcode
+        run: |
+          sudo xcode-select -s "$(ls -d /Applications/Xcode_*.app | sort -V | tail -n 1)/Contents/Developer" || true
+          xcodebuild -version
+          swift --version
+
+      - name: Run Domain Tests on macOS Host
+        run: swift test --package-path Packages/SambayangDomain
+
+      - name: Install xtool CLI
+        run: brew install xtool-org/tap/xtool
+
+      - name: Build Unsigned Sideload-Ready Release IPA
+        run: xtool dev build -c release -i
+
+      - name: Prepare Release Artifacts & Compute SHA-256
+        id: prep
+        run: |
+          VERSION=$(/usr/bin/python3 -c "import json; print(json.load(open('version.json'))['version'])")
+          mkdir -p release-artifacts
+          cp xtool/SambayangReminder.ipa release-artifacts/SambayangReminder.ipa
+          cp xtool/SambayangReminder.ipa "release-artifacts/SambayangReminder-v${VERSION}.ipa"
+
+          SHA256=$(shasum -a 256 release-artifacts/SambayangReminder.ipa | awk '{print $1}')
+          BYTES=$(wc -c < release-artifacts/SambayangReminder.ipa | tr -d ' ')
+          PUBLISHED_AT=$(date -u +"%Y-%m-%dT%H:%M:%SZ")
+          RELEASE_DATE=$(date -u +"%Y-%m-%d")
+
+          (cd release-artifacts && shasum -a 256 SambayangReminder.ipa "SambayangReminder-v${VERSION}.ipa" > checksums.txt)
+
+          /usr/bin/python3 - <<PY
+          import json
+          for fname in ['version.json']:
+              data = json.load(open(fname))
+              data['sha256'] = '${SHA256}'
+              data['publishedAt'] = '${PUBLISHED_AT}'
+              json.dump(data, open('release-artifacts/' + fname, 'w'), indent=2)
+
+          alt = json.load(open('altstore-source.json'))
+          alt['apps'][0]['versions'][0]['sha256'] = '${SHA256}'
+          alt['apps'][0]['versions'][0]['size'] = int('${BYTES}')
+          alt['apps'][0]['versions'][0]['date'] = '${RELEASE_DATE}'
+          json.dump(alt, open('release-artifacts/altstore-source.json', 'w'), indent=2)
+          PY
+
+          echo "version=${VERSION}" >> "$GITHUB_OUTPUT"
+          echo "sha256=${SHA256}" >> "$GITHUB_OUTPUT"
+
+      - name: Upload Build Artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: ios-release-v${{ steps.prep.outputs.version }}
+          path: release-artifacts/
+
+      - name: Publish GitHub Release
+        if: startsWith(github.ref, 'refs/tags/v')
+        uses: softprops/action-gh-release@v2
+        with:
+          name: "Sambayang Reminder iOS v${{ steps.prep.outputs.version }}"
+          body: |
+            ### Adhan & Prayer Reminder v${{ steps.prep.outputs.version }} (Native SwiftUI iOS)
+            - Unsigned sideload-ready IPA (`SambayangReminder.ipa`) compatible with SideStore, AltStore, Sideloadly, Feather, and TrollStore.
+            - **SHA-256**: `${{ steps.prep.outputs.sha256 }}`
+          files: |
+            release-artifacts/SambayangReminder.ipa
+            release-artifacts/SambayangReminder-v${{ steps.prep.outputs.version }}.ipa
+            release-artifacts/checksums.txt
+            release-artifacts/version.json
+            release-artifacts/altstore-source.json
