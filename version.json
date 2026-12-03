@@ -1,10 +1,10 @@
 {
-  "version": "1.1.0",
-  "versionCode": 2,
+  "version": "1.1.1",
+  "versionCode": 3,
   "minSupportedVersion": "1.0.0",
   "ipaFileName": "SambayangReminder.ipa",
-  "downloadUrl": "https://github.com/bensdev932/SambayangReminderIOS/releases/download/v1.1.0/SambayangReminder.ipa",
-  "sha256": "114c55af3d6f7d93e3a8748fa1a27221dbe89b5640597a8404572d789d565349",
-  "releaseNotes": "Added live Qibla Direction compass sheet with spherical bearing calculation, Haversine distance to Kaaba, circular shortest-arc heading smoothing, ±5° emerald alignment lock-on with haptics, and automatic calibration guidance.",
-  "publishedAt": "2026-12-03T22:57:19Z"
+  "downloadUrl": "https://github.com/bensdev932/SambayangReminderIOS/releases/download/v1.1.1/SambayangReminder.ipa",
+  "sha256": "",
+  "releaseNotes": "Decoupled Open-Meteo weather fetch from the GPS and reverse-geocode waterfall so weather loads immediately using cached or default coordinates and updates progressively when GPS resolves.",
+  "publishedAt": "2026-12-04T07:30:00Z"
 }
