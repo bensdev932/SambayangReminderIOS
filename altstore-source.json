@@ -15,11 +15,11 @@
       "versions": [
         {
           "version": "1.0.0",
-          "date": "2026-12-04",
+          "date": "2026-12-03",
           "localizedDescription": "Initial native SwiftUI release with 1:1 feature parity.",
           "downloadURL": "https://github.com/bensdev932/SambayangReminderIOS/releases/download/v1.0.0/SambayangReminder.ipa",
-          "size": 0,
-          "sha256": ""
+          "size": 11381889,
+          "sha256": "40ef3b00d25ce25a3100a44f4ecedf63bae44b64bf772125bf151569588c89b5"
         }
       ]
     }
