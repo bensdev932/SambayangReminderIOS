@@ -18,8 +18,8 @@
           "date": "2026-12-04",
           "localizedDescription": "Added Water Intake tracker in Liters with smart goal-completion pause, lock-screen +250/+500 mL actions, 7-day streak bar, and Fasting/Ramadan mode.",
           "downloadURL": "https://github.com/bensdev932/SambayangReminderIOS/releases/download/v1.2.0/SambayangReminder.ipa",
-          "size": 0,
-          "sha256": ""
+          "size": 12719993,
+          "sha256": "abee2da124dd6b05202435c8cbca5f446a0f885c77d20545c47b683a18b02f62"
         },
         {
           "version": "1.1.1",
