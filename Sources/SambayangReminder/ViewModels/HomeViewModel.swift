@@ -21,9 +21,13 @@ final class HomeViewModel {
 
     var isDuaSheetPresented = false
     var isQiblaSheetPresented = false
+    var isHydrationSheetPresented = false
     var isUpdateSheetPresented = false
     var updateCheckResult: UpdateCheckResult?
     var isUpdateBannerVisible = false
+
+    var hydrationState: HydrationStoreState
+    var waterTestMessage: String?
 
     let audioPlayer = IOSAdhanAudioPlayer()
 
@@ -39,11 +43,17 @@ final class HomeViewModel {
     @ObservationIgnored
     private var lastAutoPlayedKey: String?
     @ObservationIgnored
+    private var lastHydrationDateKey: String = ""
+    @ObservationIgnored
     private var clockTimer: Timer?
     @ObservationIgnored
     private let dismissedUpdateKeyPrefix = "dismissed_update_version_v1_"
 
     init() {
+        let initialHydration = HydrationEngine.load(from: self.store)
+        self.hydrationState = initialHydration
+        self.lastHydrationDateKey = PrayerCalendar.toCalendarDateKey(Date())
+
         let notifAdapter = IOSLocalNotificationAdapter()
         let alarmAdapter = IOSAlarmKitAdapter()
         let locService = self.locationService
@@ -67,15 +77,7 @@ final class HomeViewModel {
             playerRef.isPlayingSnapshot
         }
         notifAdapter.setTapHandler { [weak self] tap in
-            Task { @MainActor [weak self] in
-                guard let self else { return }
-                switch tap {
-                case .postSalahDua:
-                    self.isDuaSheetPresented = true
-                case .adhanPrayer(let prayer):
-                    self.audioPlayer.play(prayer: prayer)
-                }
-            }
+            await self?.handleNotificationTap(tap)
         }
         if let cached = self.locationService.loadCachedSnapshot() {
             self.coords = cached.coords
@@ -127,6 +129,50 @@ final class HomeViewModel {
         return "Adhan Recitation Playing"
     }
 
+    var todayWaterEntries: [WaterIntakeEntry] {
+        HydrationEngine.todayEntries(from: hydrationState, on: currentTime)
+    }
+
+    var todayWaterTotalMl: Int {
+        HydrationEngine.todayTotalMl(from: hydrationState, on: currentTime)
+    }
+
+    var waterRemainingMl: Int {
+        HydrationEngine.remainingMl(from: hydrationState, on: currentTime)
+    }
+
+    var waterProgressFraction: Double {
+        HydrationEngine.progressFraction(from: hydrationState, on: currentTime)
+    }
+
+    var isWaterGoalReached: Bool {
+        HydrationEngine.isGoalReachedToday(state: hydrationState, on: currentTime)
+    }
+
+    var isFastingModeActive: Bool {
+        HydrationEngine.isFastingActive(settings: hydrationState.settings, on: currentTime)
+    }
+
+    var waterLast7Days: [WaterDailySummary] {
+        HydrationEngine.last7DaysSummary(state: hydrationState, now: currentTime)
+    }
+
+    var waterStreakDays: Int {
+        HydrationEngine.currentStreakDays(state: hydrationState, now: currentTime)
+    }
+
+    var upcomingWaterReminders: [ScheduledWaterReminder] {
+        HydrationEngine.computeUpcomingReminders(
+            state: hydrationState,
+            coords: coords,
+            now: currentTime
+        )
+    }
+
+    var nextWaterReminderDate: Date? {
+        upcomingWaterReminders.first?.fireDate
+    }
+
     func start() async {
         await coordinator.setSnapshotHandler { [weak self] next in
             Task { @MainActor [weak self] in
@@ -140,14 +186,18 @@ final class HomeViewModel {
         async let updateWork: Void = checkUpdateOnLaunch()
         _ = await (locationWork, updateWork)
         await syncAlerts()
+        await syncWaterReminders()
     }
 
     func onAppBecameActive() async {
-        currentTime = Date()
+        let now = Date()
+        currentTime = now
+        lastHydrationDateKey = PrayerCalendar.toCalendarDateKey(now)
         _ = await coordinator.refreshReadiness()
         if isLocationResolved {
             await syncAlerts()
         }
+        await syncWaterReminders()
     }
 
     func refreshAll() async {
@@ -155,8 +205,110 @@ final class HomeViewModel {
         defer { isRefreshing = false }
         await resolveLocationAndWeather()
         await syncAlerts()
+        await syncWaterReminders()
         let result = await IOSUpdateService.checkForUpdate()
         applyUpdateResult(result, forceBannerIfAvailable: true)
+    }
+
+    func handleNotificationTap(_ tap: NotificationTap) async {
+        switch tap {
+        case .postSalahDua:
+            self.isDuaSheetPresented = true
+        case .adhanPrayer(let prayer):
+            self.audioPlayer.play(prayer: prayer)
+        case .openWaterTracker:
+            self.isHydrationSheetPresented = true
+        case .waterQuickLog(let milliliters):
+            await self.logWater(milliliters: milliliters)
+        }
+    }
+
+    func logWater(milliliters: Int) async {
+        let now = Date()
+        currentTime = now
+        lastHydrationDateKey = PrayerCalendar.toCalendarDateKey(now)
+        hydrationState = HydrationEngine.addIntake(milliliters, at: now, state: hydrationState)
+        HydrationEngine.save(hydrationState, to: store, now: now)
+        await syncWaterReminders()
+    }
+
+    func undoLastWaterEntry() async {
+        let now = Date()
+        currentTime = now
+        hydrationState = HydrationEngine.undoLastTodayEntry(at: now, state: hydrationState)
+        HydrationEngine.save(hydrationState, to: store, now: now)
+        await syncWaterReminders()
+    }
+
+    func resetTodayWater() async {
+        let now = Date()
+        currentTime = now
+        hydrationState = HydrationEngine.resetToday(at: now, state: hydrationState)
+        HydrationEngine.save(hydrationState, to: store, now: now)
+        await syncWaterReminders()
+    }
+
+    func updateWaterSettings(_ nextSettings: WaterSettings) async {
+        let now = Date()
+        let wasEnabled = hydrationState.settings.remindersEnabled
+        hydrationState = HydrationEngine.updateSettings(nextSettings, at: now, state: hydrationState)
+        HydrationEngine.save(hydrationState, to: store, now: now)
+
+        if !wasEnabled && hydrationState.settings.remindersEnabled {
+            let probe = await localNotificationAdapter.probeAuthorization()
+            if !probe.notificationsAuthorized {
+                _ = await localNotificationAdapter.requestAuthorization()
+                _ = await coordinator.refreshReadiness()
+            }
+        }
+        await syncWaterReminders()
+    }
+
+    func triggerTestWaterReminder() async {
+        var probe = await localNotificationAdapter.probeAuthorization()
+        if !probe.notificationsAuthorized {
+            _ = await localNotificationAdapter.requestAuthorization()
+            probe = await localNotificationAdapter.probeAuthorization()
+            _ = await coordinator.refreshReadiness()
+        }
+        guard probe.notificationsAuthorized else {
+            waterTestMessage = "Enable notification permissions in iOS Settings to test water alerts."
+            return
+        }
+        let triggerDate = Date().addingTimeInterval(5.0)
+        do {
+            try await localNotificationAdapter.scheduleTestWaterNotification(
+                at: triggerDate,
+                dailyGoalMl: hydrationState.settings.dailyGoalMl
+            )
+            waterTestMessage = "Test water reminder scheduled in 5s — long-press or swipe it to try +250 mL / +500 mL."
+        } catch {
+            waterTestMessage = "Could not schedule test reminder: \(error.localizedDescription)"
+        }
+    }
+
+    func syncWaterReminders() async {
+        guard hydrationState.settings.remindersEnabled else {
+            await localNotificationAdapter.cancelWaterReminders()
+            return
+        }
+        let probe = await localNotificationAdapter.probeAuthorization()
+        guard probe.notificationsAuthorized else {
+            await localNotificationAdapter.cancelWaterReminders()
+            return
+        }
+        let now = Date()
+        let reminders = HydrationEngine.computeUpcomingReminders(
+            state: hydrationState,
+            coords: coords,
+            now: now
+        )
+        let todayTotal = HydrationEngine.todayTotalMl(from: hydrationState, on: now)
+        await localNotificationAdapter.replaceWaterReminders(
+            reminders,
+            todayTotalMl: todayTotal,
+            dailyGoalMl: hydrationState.settings.dailyGoalMl
+        )
     }
 
     func toggleNotifications() async {
@@ -255,6 +407,11 @@ final class HomeViewModel {
                 let now = Date()
                 self.currentTime = now
                 self.evaluateArrival(at: now)
+                let newDateKey = PrayerCalendar.toCalendarDateKey(now)
+                if newDateKey != self.lastHydrationDateKey {
+                    self.lastHydrationDateKey = newDateKey
+                    await self.syncWaterReminders()
+                }
             }
         }
     }

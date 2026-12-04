@@ -29,6 +29,8 @@ enum AppTheme {
 
     static let blue600 = Color(hex: "#2563EB")
     static let blue700 = Color(hex: "#1D4ED8")
+    static let cyan500 = Color(hex: "#0EA5E9")
+    static let cyan600 = Color(hex: "#0284C7")
     static let amber500 = Color(hex: "#F59E0B")
     static let amber600 = Color(hex: "#D97706")
     static let emerald500 = Color(hex: "#10B981")

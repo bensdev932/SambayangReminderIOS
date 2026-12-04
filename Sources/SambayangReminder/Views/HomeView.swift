@@ -75,7 +75,26 @@ struct HomeView: View {
                 qiblaCard
                     .padding(.top, 18)
 
-                // 7. QUICK ACCESS: POST-SALAH DU'A & ADHKAR CARD
+                // 7. QUICK ACCESS: WATER INTAKE & REMINDERS CARD
+                WaterIntakeCardView(
+                    todayTotalMl: viewModel.todayWaterTotalMl,
+                    goalMl: viewModel.hydrationState.settings.dailyGoalMl,
+                    progressFraction: viewModel.waterProgressFraction,
+                    isGoalReached: viewModel.isWaterGoalReached,
+                    isFastingActive: viewModel.isFastingModeActive,
+                    remindersEnabled: viewModel.hydrationState.settings.remindersEnabled,
+                    nextReminderDate: viewModel.nextWaterReminderDate,
+                    isDark: isDark,
+                    onQuickAdd250: {
+                        Task { await viewModel.logWater(milliliters: 250) }
+                    },
+                    onOpenSheet: {
+                        viewModel.isHydrationSheetPresented = true
+                    }
+                )
+                .padding(.top, 12)
+
+                // 8. QUICK ACCESS: POST-SALAH DU'A & ADHKAR CARD
                 postSalahCard
                     .padding(.top, 12)
 
@@ -98,6 +117,13 @@ struct HomeView: View {
                 coords: viewModel.coords,
                 locationName: viewModel.locationName,
                 isLocationAuthorized: viewModel.isLocationAuthorized,
+                isDark: isDark
+            )
+            .presentationDragIndicator(.visible)
+        }
+        .sheet(isPresented: $viewModel.isHydrationSheetPresented) {
+            HydrationSheet(
+                viewModel: viewModel,
                 isDark: isDark
             )
             .presentationDragIndicator(.visible)

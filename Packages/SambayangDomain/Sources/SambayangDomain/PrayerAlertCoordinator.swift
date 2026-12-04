@@ -84,6 +84,8 @@ public struct PrayerAlertSnapshot: Sendable, Equatable {
 public enum NotificationTap: Sendable, Equatable {
     case postSalahDua(prayerName: String)
     case adhanPrayer(prayer: PrayerName)
+    case openWaterTracker
+    case waterQuickLog(milliliters: Int)
 }
 
 public struct ScheduleSyncRequest: Sendable, Equatable {
@@ -195,7 +197,7 @@ public protocol KeyValueStorePort: Sendable {
 /// 3. Uses `AlarmKit` on iOS 26+ when available + authorized for prayers so `UNUserNotificationCenter` only carries +15 min Du'a reminders (no double ringing).
 public actor PrayerAlertCoordinator {
     public static let testAlarmDelaySeconds: TimeInterval = 5.0
-    public static let maxPendingLocalNotifications: Int = 60
+    public static let maxPendingLocalNotifications: Int = 44
     private static let bannerDismissedKey = "prayer_reliability_banner_dismissed_v1"
 
     private let notifications: any LocalNotificationPort

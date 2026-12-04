@@ -141,7 +141,8 @@ final class CoordinatorTests: XCTestCase {
         let promptsBeforeLoc = await notifMock.permissionRequestCount
         XCTAssertEqual(promptsBeforeLoc, 0)
 
-        // 2. LocalNotification rolling mode caps strictly at 30 prayers + 30 du'as = 60 pending requests
+        // 2. LocalNotification rolling mode caps strictly at 22 prayers + 22 du'as = 44 pending requests
+        // (leaving 20 slots under iOS's 64-notification ceiling for up to 18 water reminders + test alert + buffer)
         let scheduled = await coordinator.syncSchedule(
             ScheduleSyncRequest(
                 enabled: true,
@@ -153,7 +154,7 @@ final class CoordinatorTests: XCTestCase {
         )
         XCTAssertEqual(scheduled.status, .scheduled)
         XCTAssertEqual(scheduled.mode, .localNotificationRolling)
-        XCTAssertEqual(scheduled.prayerAlertCount + scheduled.postSalahDuaCount, 60)
+        XCTAssertEqual(scheduled.prayerAlertCount + scheduled.postSalahDuaCount, 44)
 
         // 3. Test alarm schedules cleanly for +5s
         let testRes = await coordinator.triggerTestAlarm()
